@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import Topbar from './Topbar.jsx'
 
 const emptyForm = { name: '', propertyType: 'Căn hộ', address: '', price: '', bedrooms: 1, description: '' }
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 })
@@ -51,7 +52,7 @@ function App() {
   }
 
   return <main className="app-shell">
-    <header className="topbar"><a className="brand" href="/">sky<span>dx</span></a><span className="top-note">Quản lý bất động sản</span></header>
+    <Topbar current="properties" />
     <section className="intro"><p className="eyebrow">KHÔNG GIAN CỦA BẠN</p><h1>Tin đăng bất động sản</h1><p>Quản lý danh sách nhà và căn hộ của bạn tại một nơi.</p></section>
     {error && <div className="alert" role="alert">{error}</div>}
     <section className="workspace">

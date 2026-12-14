@@ -1,0 +1,230 @@
+openapi: 3.1.0
+info:
+  title: SkyDX Personal Workspace Provisioning API
+  version: 0.1.0
+  summary: P0-01A, as implemented.
+  description: >
+    Implements section 8 of SKY-P0-01A-SPEC v0.1 with the decisions recorded in
+    implementation-notes.md (OD-03 option B: the call also creates the subscription).
+    Additions to the spec's sketch: the 400 and 500 responses, the X-Correlation-Id and
+    Idempotent-Replayed headers, and the workspaceName and subscription fields.
+paths:
+  /api/v1/me/personal-workspace:
+    post:
+      operationId: provisionPersonalWorkspace
+      summary: Provision the caller's Individual Tenant and Personal Workspace, or return them.
+      description: >
+        There is no request body. The user is the token's subject; any user, tenant or
+        workspace ID in a body or query string is ignored (BR-07, AT-06, AT-11).
+        The first successful call creates, in one transaction, an Individual Tenant, its
+        subscription (ACTIVE, plan INDIVIDUAL_PILOT, no end date), the Personal Workspace
+        and the caller's WORKSPACE_OWNER membership.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          description: >
+            A UUID in canonical 8-4-4-4-12 form, scoped to the calling user and kept for
+            24 hours (OD-07). Repeating it returns 201 with Idempotent-Replayed: true and
+            the current state of the resources the first call created.
+          schema:
+            type: string
+            format: uuid
+        - in: header
+          name: X-Correlation-Id
+          required: false
+          description: Used for the request if it is a canonical UUID; otherwise the server generates one.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Provisioned now, or the replayed answer to an earlier call with the same Idempotency-Key.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+            Idempotent-Replayed:
+              description: Present, with value true, only on a replay.
+              schema:
+                type: string
+                enum: ['true']
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProvisioningResponse'
+              example:
+                data:
+                  tenantId: 8b0b6c70-8a16-4f2d-9b0a-0e0f4a4b2b01
+                  tenantType: INDIVIDUAL
+                  tenantStatus: ACTIVE
+                  workspaceId: 7b1d8f6a-6f0d-4e11-a8b4-1b0c0d9f2a02
+                  workspaceType: PERSONAL
+                  workspaceStatus: ACTIVE
+                  workspaceName: Lan Nguyen Personal
+                  membershipId: 4f6c2b18-7f7a-4a44-a52a-6b2a5a0c3d03
+                  role: WORKSPACE_OWNER
+                  subscriptionId: 2c9a1e57-0b3d-4f6e-9a8b-7c6d5e4f3a21
+                  planCode: INDIVIDUAL_PILOT
+                  subscriptionStatus: ACTIVE
+                  subscriptionEndsAt: null
+                  provisioningStatus: COMPLETED
+                  createdAt: '2026-12-14T09:00:00.123456Z'
+                meta:
+                  correlationId: a3d2f9e4-1b2c-4a5d-8e7f-9a0b1c2d3e4f
+        '200':
+          description: The caller already had a Personal Workspace; it is returned unchanged.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProvisioningResponse'
+        '400':
+          description: Idempotency-Key missing (IDEMPOTENCY_KEY_REQUIRED) or not a canonical UUID (IDEMPOTENCY_KEY_INVALID).
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: >
+            UNAUTHENTICATED. The same answer for a missing, malformed, forged, expired or
+            not-yet-valid token, a token without an expiry or with a non-UUID subject, and a
+            token for a user that does not exist.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: >
+            ACCOUNT_TYPE_NOT_ALLOWED (a BUSINESS account) or SUBSCRIPTION_NOT_ACTIVE (the
+            caller's existing tenant has no ACTIVE subscription inside its validity window).
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: SUBSCRIPTION_NOT_ACTIVE
+                  message: An active subscription is required.
+                  correlationId: a3d2f9e4-1b2c-4a5d-8e7f-9a0b1c2d3e4f
+        '409':
+          description: >
+            PROVISIONING_CONFLICT. The caller's tenant is not ACTIVE, their Personal
+            Workspace is not ACTIVE (for example SUSPENDED), or they are not its active owner.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: USER_NOT_ACTIVE. The user is SUSPENDED or CLOSED; checked before the account type.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: INTERNAL_ERROR. Nothing was committed; no internal details are returned.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        HS256-signed JWT. "sub" is the user's UUID and "exp" is required; "nbf" is honoured,
+        and "iss" must match when SKYDX_JWT_ISSUER is configured.
+  headers:
+    CorrelationId:
+      description: The request's correlation ID, also written to logs and audit rows.
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    ProvisioningResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          $ref: '#/components/schemas/PersonalWorkspace'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    PersonalWorkspace:
+      type: object
+      required: [tenantId, tenantType, tenantStatus, workspaceId, workspaceType, workspaceStatus, workspaceName,
+                 membershipId, role, subscriptionId, planCode, subscriptionStatus, subscriptionEndsAt,
+                 provisioningStatus, createdAt]
+      properties:
+        tenantId: { type: string, format: uuid }
+        tenantType: { type: string, enum: [INDIVIDUAL] }
+        tenantStatus: { type: string, enum: [ACTIVE] }
+        workspaceId: { type: string, format: uuid }
+        workspaceType: { type: string, enum: [PERSONAL] }
+        workspaceStatus: { type: string, enum: [ACTIVE] }
+        workspaceName: { type: string, maxLength: 200 }
+        membershipId: { type: string, format: uuid }
+        role: { type: string, enum: [WORKSPACE_OWNER] }
+        subscriptionId:
+          type: [string, 'null']
+          format: uuid
+          description: The tenant's ACTIVE subscription. Null only on a replay after that subscription stopped being ACTIVE.
+        planCode: { type: [string, 'null'] }
+        subscriptionStatus: { type: [string, 'null'], enum: [ACTIVE, null] }
+        subscriptionEndsAt:
+          type: [string, 'null']
+          format: date-time
+          description: Null means no end date.
+        provisioningStatus: { type: string, enum: [COMPLETED] }
+        createdAt:
+          type: string
+          format: date-time
+          description: When the workspace was created.
+    Meta:
+      type: object
+      required: [correlationId]
+      properties:
+        correlationId: { type: string, format: uuid }
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, correlationId]
+          properties:
+            code:
+              type: string
+              enum: [UNAUTHENTICATED, ACCESS_DENIED, IDEMPOTENCY_KEY_REQUIRED, IDEMPOTENCY_KEY_INVALID,
+                     ACCOUNT_TYPE_NOT_ALLOWED, SUBSCRIPTION_NOT_ACTIVE, USER_NOT_ACTIVE,
+                     PROVISIONING_CONFLICT, INTERNAL_ERROR]
+            message:
+              type: string
+              description: English, for developers; clients show their own text per code.
+            correlationId: { type: string, format: uuid }
