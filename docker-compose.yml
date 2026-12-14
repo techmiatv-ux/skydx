@@ -12,6 +12,9 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       REDIS_URL: redis://redis:6379/0
       ELASTICSEARCH_URL: http://elasticsearch:9200
+      # Access-token signing secret, at least 32 bytes (e.g. openssl rand -base64 48).
+      SKYDX_JWT_SECRET: ${SKYDX_JWT_SECRET:?Set SKYDX_JWT_SECRET in .env}
+      SKYDX_JWT_ISSUER: ${SKYDX_JWT_ISSUER:-}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
