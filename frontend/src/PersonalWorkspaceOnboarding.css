@@ -1,0 +1,172 @@
+/* Mobile first: the base rules are for small screens, wider screens add to them. */
+.onboarding {
+  max-width: 640px;
+  padding: 32px 0 8px;
+}
+
+.onboarding h1 {
+  font-size: 28px;
+  letter-spacing: -1px;
+  margin: 0 0 8px;
+  color: #142333;
+}
+
+.onboarding-lead {
+  color: #697586;
+  line-height: 1.55;
+  margin: 0 0 24px;
+}
+
+.onboarding-card {
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e4e8ec;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px #18283a0c;
+}
+
+.onboarding-card h2 {
+  font-size: 19px;
+  letter-spacing: -.3px;
+  color: #172b3d;
+  margin: 0 0 16px;
+}
+
+.onboarding-card .alert p {
+  margin: 0;
+}
+
+.onboarding-card .alert p + p {
+  margin-top: 8px;
+}
+
+.onboarding-note {
+  font-size: 14px;
+  color: #697586;
+  margin: 0 0 16px;
+}
+
+.reference {
+  font-size: 12px;
+  color: #697586;
+  overflow-wrap: anywhere;
+}
+
+.reference code {
+  font-size: 12px;
+}
+
+.onboarding-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.onboarding-actions .primary,
+.button-link {
+  display: block;
+  text-align: center;
+  border: 1px solid #147f6b;
+  border-radius: 7px;
+  padding: 11px 16px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.onboarding-actions .primary {
+  background: #147f6b;
+  color: #fff;
+}
+
+.onboarding-actions .primary:disabled {
+  background: #9fb8b2;
+  border-color: #9fb8b2;
+  cursor: not-allowed;
+}
+
+.button-link {
+  background: #fff;
+  color: #147f6b;
+}
+
+.workspace-details {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px 16px;
+  margin: 0 0 16px;
+  font-size: 14px;
+}
+
+.workspace-details dt {
+  font-size: 12px;
+  font-weight: 650;
+  color: #455467;
+  margin-top: 10px;
+}
+
+.workspace-details dd {
+  margin: 0;
+  color: #233346;
+  overflow-wrap: anywhere;
+}
+
+.dev-token {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border: 1px dashed #c9a227;
+  border-radius: 10px;
+  background: #fffaeb;
+  font-size: 13px;
+  color: #5c4a12;
+}
+
+.dev-token summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dev-token label {
+  display: block;
+  font-weight: 650;
+}
+
+.dev-token textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid #d8c88a;
+  border-radius: 7px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+@media (min-width: 600px) {
+  .onboarding {
+    padding-top: 48px;
+  }
+
+  .onboarding h1 {
+    font-size: 36px;
+    letter-spacing: -1.2px;
+  }
+
+  .onboarding-card {
+    padding: 28px;
+  }
+
+  .onboarding-actions {
+    flex-direction: row;
+  }
+
+  .workspace-details {
+    grid-template-columns: max-content 1fr;
+    row-gap: 10px;
+  }
+
+  .workspace-details dt {
+    margin-top: 0;
+  }
+}
